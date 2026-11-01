@@ -1,8 +1,15 @@
 package com.ayatkita
 
+import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -28,7 +35,18 @@ private object AppRoutes {
 
 @Composable
 fun AyatKitaApp(container: AppContainer) {
-    AyatKitaTheme {
+    val context = LocalContext.current
+    val systemDarkTheme = isSystemInDarkTheme()
+    val preferences = remember {
+        context.getSharedPreferences("ayatkita_preferences", Context.MODE_PRIVATE)
+    }
+    var isDarkTheme by rememberSaveable {
+        mutableStateOf(
+            preferences.getBoolean("dark_theme", systemDarkTheme)
+        )
+    }
+
+    AyatKitaTheme(darkTheme = isDarkTheme) {
         val navController = rememberNavController()
 
         NavHost(
@@ -55,6 +73,14 @@ fun AyatKitaApp(container: AppContainer) {
                 )
                 HomeScreen(
                     viewModel = homeViewModel,
+                    isDarkTheme = isDarkTheme,
+                    onThemeToggle = {
+                        val newValue = !isDarkTheme
+                        isDarkTheme = newValue
+                        preferences.edit()
+                            .putBoolean("dark_theme", newValue)
+                            .apply()
+                    },
                     onSurahClick = { surahNumber ->
                         navController.navigate("${AppRoutes.SurahDetail}/$surahNumber")
                     },

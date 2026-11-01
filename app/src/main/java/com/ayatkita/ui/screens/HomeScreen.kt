@@ -16,6 +16,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmarks
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -47,6 +49,8 @@ import com.ayatkita.viewmodel.HomeViewModel
 @Composable
 fun HomeScreen(
     viewModel: HomeViewModel,
+    isDarkTheme: Boolean,
+    onThemeToggle: () -> Unit,
     onSurahClick: (Int) -> Unit,
     onBookmarksClick: () -> Unit
 ) {
@@ -89,6 +93,20 @@ fun HomeScreen(
             CenterAlignedTopAppBar(
                 title = { Text("AyatKita") },
                 actions = {
+                    IconButton(onClick = onThemeToggle) {
+                        Icon(
+                            imageVector = if (isDarkTheme) {
+                                Icons.Filled.LightMode
+                            } else {
+                                Icons.Filled.DarkMode
+                            },
+                            contentDescription = if (isDarkTheme) {
+                                "Aktifkan mode terang"
+                            } else {
+                                "Aktifkan mode gelap"
+                            }
+                        )
+                    }
                     IconButton(onClick = onBookmarksClick) {
                         Icon(Icons.Filled.Bookmarks, contentDescription = "Markah")
                     }
