@@ -24,4 +24,13 @@ object RetrofitProvider {
             .build()
             .create(QuranApiService::class.java)
     }
+
+    val prayerApiService: PrayerApiService by lazy {
+        Retrofit.Builder()
+            .baseUrl("https://api.aladhan.com/v1/")
+            .client(client)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+            .create(PrayerApiService::class.java)
+    }
 }

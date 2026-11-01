@@ -47,7 +47,11 @@ fun AyatKitaApp(container: AppContainer) {
 
             composable(route = AppRoutes.Home) {
                 val homeViewModel: HomeViewModel = viewModel(
-                    factory = HomeViewModel.factory(container.quranRepository)
+                    factory = HomeViewModel.factory(
+                        repository = container.quranRepository,
+                        prayerRepository = container.prayerRepository,
+                        locationProvider = container.locationProvider
+                    )
                 )
                 HomeScreen(
                     viewModel = homeViewModel,
@@ -84,7 +88,21 @@ fun AyatKitaApp(container: AppContainer) {
                 )
                 SurahDetailScreen(
                     viewModel = detailViewModel,
-                    onBackClick = { navController.navigateUp() }
+                    onBackClick = { navController.navigateUp() },
+                    onPreviousSurahClick = {
+                        if (surahNumber > 1) {
+                            navController.navigate("${AppRoutes.SurahDetail}/${surahNumber - 1}") {
+                                popUpTo(AppRoutes.Home)
+                            }
+                        }
+                    },
+                    onNextSurahClick = {
+                        if (surahNumber < 114) {
+                            navController.navigate("${AppRoutes.SurahDetail}/${surahNumber + 1}") {
+                                popUpTo(AppRoutes.Home)
+                            }
+                        }
+                    }
                 )
             }
         }

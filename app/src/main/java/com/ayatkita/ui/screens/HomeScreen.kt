@@ -1,8 +1,14 @@
 package com.ayatkita.ui.screens
 
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -11,6 +17,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -21,10 +29,13 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ayatkita.ui.components.AyahSearchResultItem
 import com.ayatkita.ui.components.ErrorView
@@ -40,6 +51,30 @@ fun HomeScreen(
     onBookmarksClick: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) { permissions ->
+        if (permissions.values.any { it }) {
+            viewModel.loadPrayerTimes()
+        } else {
+            viewModel.onPrayerLocationDenied()
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        if (hasLocationPermission(context)) {
+            viewModel.loadPrayerTimes()
+        } else {
+            locationPermissionLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_COARSE_LOCATION,
+                    Manifest.permission.ACCESS_FINE_LOCATION
+                )
+            )
+        }
+    }
+
     val filteredSurahs = uiState.surahs.filter { surah ->
         val query = uiState.surahSearchQuery.trim()
         query.isBlank() ||
@@ -83,6 +118,28 @@ fun HomeScreen(
                             onAyahQueryChange = viewModel::onAyahSearchQueryChange,
                             onSearchAyah = viewModel::searchAyahs,
                             onChangeSurah = { viewModel.onSurahSearchQueryChange("") }
+                        )
+                    }
+
+                    item {
+                        PrayerTimeCard(
+                            isLoading = uiState.isPrayerLoading,
+                            location = uiState.prayerLocation,
+                            prayerName = uiState.nextPrayerName,
+                            prayerTime = uiState.nextPrayerTime,
+                            errorMessage = uiState.prayerError,
+                            onRetry = {
+                                if (hasLocationPermission(context)) {
+                                    viewModel.loadPrayerTimes()
+                                } else {
+                                    locationPermissionLauncher.launch(
+                                        arrayOf(
+                                            Manifest.permission.ACCESS_COARSE_LOCATION,
+                                            Manifest.permission.ACCESS_FINE_LOCATION
+                                        )
+                                    )
+                                }
+                            }
                         )
                     }
 
@@ -139,6 +196,80 @@ fun HomeScreen(
             }
         }
     }
+}
+
+@Composable
+private fun PrayerTimeCard(
+    isLoading: Boolean,
+    location: String?,
+    prayerName: String?,
+    prayerTime: String?,
+    errorMessage: String?,
+    onRetry: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            when {
+                isLoading -> Text("Memuat jadwal salat...")
+                errorMessage != null -> {
+                    Text(
+                        text = errorMessage,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                    TextButton(onClick = onRetry) {
+                        Text("Coba lagi")
+                    }
+                }
+                prayerName != null && prayerTime != null -> {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = prayerName,
+                                style = MaterialTheme.typography.headlineSmall
+                            )
+                            if (location != null) {
+                                Text(
+                                    text = location,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                        }
+                        Text(
+                            text = prayerTime,
+                            style = MaterialTheme.typography.titleLarge
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun hasLocationPermission(context: Context): Boolean {
+    return ContextCompat.checkSelfPermission(
+        context,
+        Manifest.permission.ACCESS_COARSE_LOCATION
+    ) == PackageManager.PERMISSION_GRANTED ||
+        ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
 }
 
 @Composable
