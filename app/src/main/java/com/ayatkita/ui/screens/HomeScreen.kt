@@ -121,24 +121,28 @@ fun HomeScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     item {
-                        PrayerScheduleCard(
-                            isLoading = uiState.isPrayerLoading,
-                            location = uiState.prayerLocation,
-                            prayerTimes = uiState.prayerTimes,
-                            errorMessage = uiState.prayerError,
-                            onRetry = {
-                                if (hasLocationPermission(context)) {
-                                    viewModel.loadPrayerTimes()
-                                } else {
-                                    locationPermissionLauncher.launch(
-                                        arrayOf(
-                                            Manifest.permission.ACCESS_COARSE_LOCATION,
-                                            Manifest.permission.ACCESS_FINE_LOCATION
+                        Column(
+                            modifier = Modifier.padding(bottom = 12.dp)
+                        ) {
+                            PrayerScheduleCard(
+                                isLoading = uiState.isPrayerLoading,
+                                location = uiState.prayerLocation,
+                                prayerTimes = uiState.prayerTimes,
+                                errorMessage = uiState.prayerError,
+                                onRetry = {
+                                    if (hasLocationPermission(context)) {
+                                        viewModel.loadPrayerTimes()
+                                    } else {
+                                        locationPermissionLauncher.launch(
+                                            arrayOf(
+                                                Manifest.permission.ACCESS_COARSE_LOCATION,
+                                                Manifest.permission.ACCESS_FINE_LOCATION
+                                            )
                                         )
-                                    )
+                                    }
                                 }
-                            }
-                        )
+                            )
+                        }
                     }
 
                     item {
@@ -167,7 +171,7 @@ private fun PrayerScheduleCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .height(176.dp),
+            .height(160.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer
         )
@@ -185,7 +189,8 @@ private fun PrayerScheduleCard(
             if (location != null) {
                 Text(
                     text = location,
-                    style = MaterialTheme.typography.bodySmall
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1
                 )
             }
             when {
