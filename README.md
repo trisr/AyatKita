@@ -1,38 +1,59 @@
 # AyatKita
 
-AyatKita is an Android Quran app MVP built with Kotlin + Jetpack Compose.
+AyatKita is an Indonesian Android Quran app built with Kotlin and Jetpack Compose. It provides Quran reading, Indonesian translations, surah audio, local bookmarks, prayer schedules, and semantic surah search.
 
-## MVP Features
+## Features
 
-- Daftar 114 surat dari API eQuran.id
-- Detail surat dengan teks Arab dan terjemahan Indonesia
-- Pemutaran audio surat
-- Markah ayat tersimpan secara lokal dengan Room
-- Dukungan mode gelap (Material 3)
+- Home screen with today's prayer schedule for Subuh, Dzuhur, Ashar, Magrib, and Isya.
+- Current-location prayer times using the AlAdhan API and KEMENAG calculation method `20`.
+- Search field with a dedicated `Hasil pencarian` screen.
+- Semantic surah search using the eQuran Vector API.
+- Bottom navigation for `Surah`, `Home`, and `Progres`.
+- Dedicated Surah screen showing all 114 surahs.
+- Surah detail screen with Arabic text and Indonesian translation.
+- Previous and next surah navigation.
+- Surah audio playback with qari selection, play, pause, and stop controls.
+- Local ayat bookmarks grouped by surah using Room.
+- Light and dark mode toggle with saved preference.
+- Indonesian user interface.
 
 ## Tech Stack
 
 - Kotlin
-- Jetpack Compose + Navigation Compose
+- Jetpack Compose and Navigation Compose
 - MVVM architecture
-- Retrofit + Gson
+- Retrofit and Gson
 - Room Database
-- Coroutines + Flow
+- Coroutines and Flow
 - Media3 ExoPlayer
 - Material 3
 
-## API Endpoints Used
+## API Endpoints
+
+Quran data:
 
 - `GET https://equran.id/api/v2/surat`
 - `GET https://equran.id/api/v2/surat/{nomor}`
 
-## Package Structure
+Vector surah search:
 
-```
+- `POST https://equran.id/api/vector`
+- Request defaults: `batas=5`, `tipe=["surat"]`, `skorMin=0.275`
+
+Prayer times:
+
+- `GET https://api.aladhan.com/v1/timingsByCity/{date}`
+- Uses the current user's city, country, and state.
+- Uses `method=20` for KEMENAG Indonesia.
+
+## Project Structure
+
+```text
 app/src/main/java/com/ayatkita/
   data/
     api/
     local/
+    location/
     repository/
   model/
   ui/
@@ -42,14 +63,29 @@ app/src/main/java/com/ayatkita/
   viewmodel/
 ```
 
-## How To Run
+## Run The App
 
-1. Open this folder in Android Studio.
-2. Sync Gradle.
-3. Run the app on an emulator or device (minSdk 24).
+1. Open the project in Android Studio.
+2. Sync the Gradle project.
+3. Start an Android emulator or connect a physical Android device.
+4. Run the `app` configuration.
+
+The minimum supported Android version is API 24.
+
+## Build From Terminal
+
+```bash
+./gradlew assembleDebug
+```
+
+The generated APK is located at:
+
+```text
+app/build/outputs/apk/debug/app-debug.apk
+```
 
 ## Notes
 
-- Markah dapat ditambahkan atau dihapus dari halaman detail surat.
-- Audio diputar menggunakan URL audio surat dari API eQuran.id.
-# AyatKita
+- Location permission is required for prayer times.
+- Audio uses the surah audio URLs returned by eQuran.id.
+- Bookmarks are stored locally and do not require an account.
