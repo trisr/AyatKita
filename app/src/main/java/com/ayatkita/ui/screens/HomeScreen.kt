@@ -11,13 +11,17 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmarks
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -36,13 +40,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.ayatkita.ui.components.AyahSearchResultItem
 import com.ayatkita.ui.components.ErrorView
 import com.ayatkita.ui.components.LoadingView
-import com.ayatkita.ui.components.SurahListItem
+import com.ayatkita.model.PrayerTimeEntry
 import com.ayatkita.viewmodel.HomeViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -51,8 +55,8 @@ fun HomeScreen(
     viewModel: HomeViewModel,
     isDarkTheme: Boolean,
     onThemeToggle: () -> Unit,
-    onSurahClick: (Int) -> Unit,
-    onBookmarksClick: () -> Unit
+    onBookmarksClick: () -> Unit,
+    onSearchClick: (String) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -77,15 +81,6 @@ fun HomeScreen(
                 )
             )
         }
-    }
-
-    val filteredSurahs = uiState.surahs.filter { surah ->
-        val query = uiState.surahSearchQuery.trim()
-        query.isBlank() ||
-            surah.number.toString() == query ||
-            surah.nameEnglish.contains(query, ignoreCase = true) ||
-            surah.nameArabic.contains(query) ||
-            surah.nameTranslation.contains(query, ignoreCase = true)
     }
 
     Scaffold(
@@ -126,25 +121,10 @@ fun HomeScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     item {
-                        SearchForm(
-                            surahQuery = uiState.surahSearchQuery,
-                            selectedSurah = uiState.selectedSurah?.nameEnglish,
-                            ayahQuery = uiState.ayahSearchQuery,
-                            isAyahLoading = uiState.isAyahSearchLoading,
-                            errorMessage = uiState.ayahSearchError,
-                            onSurahQueryChange = viewModel::onSurahSearchQueryChange,
-                            onAyahQueryChange = viewModel::onAyahSearchQueryChange,
-                            onSearchAyah = viewModel::searchAyahs,
-                            onChangeSurah = { viewModel.onSurahSearchQueryChange("") }
-                        )
-                    }
-
-                    item {
-                        PrayerTimeCard(
+                        PrayerScheduleCard(
                             isLoading = uiState.isPrayerLoading,
                             location = uiState.prayerLocation,
-                            prayerName = uiState.nextPrayerName,
-                            prayerTime = uiState.nextPrayerTime,
+                            prayerTimes = uiState.prayerTimes,
                             errorMessage = uiState.prayerError,
                             onRetry = {
                                 if (hasLocationPermission(context)) {
@@ -161,54 +141,14 @@ fun HomeScreen(
                         )
                     }
 
-                    if (uiState.surahSearchQuery.isNotBlank() && uiState.selectedSurah == null) {
-                        item {
-                            Text(
-                                text = "Hasil pencarian surat",
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                        }
-                        if (filteredSurahs.isEmpty()) {
-                            item { Text("Surat tidak ditemukan") }
-                        } else {
-                            items(filteredSurahs.take(8), key = { "search-${it.number}" }) { surah ->
-                                SurahListItem(
-                                    surah = surah,
-                                    onClick = { viewModel.selectSurah(surah) }
-                                )
+                    item {
+                        SearchForm(
+                            query = uiState.surahSearchQuery,
+                            onSurahQueryChange = viewModel::onSurahSearchQueryChange,
+                            onSearch = {
+                                onSearchClick(uiState.surahSearchQuery.trim())
                             }
-                        }
-                    } else if (uiState.selectedSurah != null) {
-                        if (uiState.ayahResults.isNotEmpty()) {
-                            item {
-                                Text(
-                                    text = "Hasil pencarian ayat",
-                                    style = MaterialTheme.typography.titleMedium
-                                )
-                            }
-                            items(
-                                uiState.ayahResults,
-                                key = { "ayah-${it.surahNumber}:${it.ayahNumber}" }
-                            ) { ayah ->
-                                AyahSearchResultItem(
-                                    ayah = ayah,
-                                    onClick = { onSurahClick(ayah.surahNumber) }
-                                )
-                            }
-                        }
-                    } else {
-                        item {
-                            Text(
-                                text = "Daftar surat",
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                        }
-                        items(uiState.surahs, key = { it.number }) { surah ->
-                            SurahListItem(
-                                surah = surah,
-                                onClick = { onSurahClick(surah.number) }
-                            )
-                        }
+                        )
                     }
                 }
             }
@@ -217,16 +157,17 @@ fun HomeScreen(
 }
 
 @Composable
-private fun PrayerTimeCard(
+private fun PrayerScheduleCard(
     isLoading: Boolean,
     location: String?,
-    prayerName: String?,
-    prayerTime: String?,
+    prayerTimes: List<PrayerTimeEntry>,
     errorMessage: String?,
     onRetry: () -> Unit
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(176.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer
         )
@@ -237,6 +178,16 @@ private fun PrayerTimeCard(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            Text(
+                text = "Jadwal Sholat",
+                style = MaterialTheme.typography.titleLarge
+            )
+            if (location != null) {
+                Text(
+                    text = location,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
             when {
                 isLoading -> Text("Memuat jadwal salat...")
                 errorMessage != null -> {
@@ -248,30 +199,37 @@ private fun PrayerTimeCard(
                         Text("Coba lagi")
                     }
                 }
-                prayerName != null && prayerTime != null -> {
+                prayerTimes.isNotEmpty() -> {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            Text(
-                                text = prayerName,
-                                style = MaterialTheme.typography.headlineSmall
-                            )
-                            if (location != null) {
-                                Text(
-                                    text = location,
-                                    style = MaterialTheme.typography.bodySmall
+                        prayerTimes.forEach { prayer ->
+                            Card(
+                                modifier = Modifier.weight(1f),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = MaterialTheme.colorScheme.surface
                                 )
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 10.dp, horizontal = 4.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text(
+                                        text = prayer.name,
+                                        style = MaterialTheme.typography.labelLarge
+                                    )
+                                    Text(
+                                        text = prayer.time,
+                                        style = MaterialTheme.typography.titleMedium
+                                    )
+                                }
                             }
                         }
-                        Text(
-                            text = prayerTime,
-                            style = MaterialTheme.typography.titleLarge
-                        )
                     }
                 }
             }
@@ -292,68 +250,49 @@ private fun hasLocationPermission(context: Context): Boolean {
 
 @Composable
 private fun SearchForm(
-    surahQuery: String,
-    selectedSurah: String?,
-    ayahQuery: String,
-    isAyahLoading: Boolean,
-    errorMessage: String?,
+    query: String,
     onSurahQueryChange: (String) -> Unit,
-    onAyahQueryChange: (String) -> Unit,
-    onSearchAyah: () -> Unit,
-    onChangeSurah: () -> Unit
+    onSearch: () -> Unit
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Text(
-            text = "Cari surat dan ayat",
+            text = "Cari surat",
             style = MaterialTheme.typography.titleLarge
         )
         OutlinedTextField(
-            value = surahQuery,
+            value = query,
             onValueChange = onSurahQueryChange,
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("Cari surat") },
-            placeholder = { Text("Nama, arti, Arab, atau nomor surat") },
+            label = { Text("Kata kunci") },
+            placeholder = { Text("nama surat yang dicari") },
+            leadingIcon = {
+                Icon(Icons.Filled.Search, contentDescription = null)
+            },
+            trailingIcon = {
+                if (query.isNotEmpty()) {
+                    IconButton(onClick = { onSurahQueryChange("") }) {
+                        Icon(Icons.Filled.Close, contentDescription = "Hapus pencarian")
+                    }
+                }
+            },
             singleLine = true,
-            enabled = selectedSurah == null
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(
+                onSearch = { if (query.trim().isNotEmpty()) onSearch() }
+            )
         )
-
-        if (selectedSurah != null) {
+        Button(
+            onClick = onSearch,
+            enabled = query.trim().isNotEmpty(),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Icon(Icons.Filled.Search, contentDescription = null)
             Text(
-                text = "Surat dipilih: $selectedSurah",
-                style = MaterialTheme.typography.bodyMedium
-            )
-            OutlinedTextField(
-                value = ayahQuery,
-                onValueChange = onAyahQueryChange,
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("Cari ayat") },
-                placeholder = { Text("Nomor atau kata kunci Indonesia/Arab") },
-                singleLine = true
-            )
-            Button(
-                onClick = onSearchAyah,
-                enabled = !isAyahLoading,
-                modifier = Modifier.align(Alignment.End)
-            ) {
-                Text(if (isAyahLoading) "Mencari..." else "Cari ayat")
-            }
-            TextButton(onClick = onChangeSurah) {
-                Text("Ganti surat")
-            }
-        } else {
-            Text(
-                text = "Pilih surat dari hasil pencarian untuk mencari ayat.",
-                style = MaterialTheme.typography.bodyMedium
-            )
-        }
-
-        if (errorMessage != null) {
-            Text(
-                text = errorMessage,
-                color = MaterialTheme.colorScheme.error
+                text = "Cari",
+                modifier = Modifier.padding(start = 8.dp)
             )
         }
     }

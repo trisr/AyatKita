@@ -3,6 +3,7 @@ package com.ayatkita.data.repository
 import com.ayatkita.data.api.QuranApiService
 import com.ayatkita.data.api.SurahDetailDto
 import com.ayatkita.data.api.SurahDto
+import com.ayatkita.data.api.VectorSearchRequest
 import com.ayatkita.data.local.BookmarkAyahEntity
 import com.ayatkita.data.local.BookmarkDao
 import com.ayatkita.model.Ayah
@@ -20,6 +21,21 @@ class DefaultQuranRepository(
 
     override suspend fun getSurahs(forceRefresh: Boolean): List<Surah> {
         return api.getSurahs().data.map { it.toModel() }
+    }
+
+    override suspend fun searchSurahs(query: String): List<Surah> {
+        return api.searchVector(VectorSearchRequest(cari = query)).hasil
+            .filter { it.tipe == "surat" }
+            .map { result ->
+                Surah(
+                    number = result.data.idSurat,
+                    nameArabic = result.data.namaArab,
+                    nameEnglish = result.data.nama,
+                    nameTranslation = result.data.arti,
+                    numberOfAyahs = result.data.jumlahAyat,
+                    revelationType = result.data.tempatTurun
+                )
+            }
     }
 
     override suspend fun getSurahDetail(surahNumber: Int): SurahDetail {

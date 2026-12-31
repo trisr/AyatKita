@@ -9,3 +9,8 @@ data class UserLocation(
 data class PrayerTimes(
     val timings: Map<String, String>
 )
+
+data class PrayerTimeEntry(
+    val name: String,
+    val time: String
+)

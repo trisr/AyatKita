@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.Flow
 
 interface QuranRepository {
     suspend fun getSurahs(forceRefresh: Boolean = false): List<Surah>
+    suspend fun searchSurahs(query: String): List<Surah>
     suspend fun getSurahDetail(surahNumber: Int): SurahDetail
     fun observeBookmarks(): Flow<List<BookmarkAyah>>
     suspend fun toggleBookmark(bookmark: BookmarkAyah)

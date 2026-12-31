@@ -8,6 +8,7 @@ import com.ayatkita.data.repository.PrayerRepository
 import com.ayatkita.data.repository.QuranRepository
 import com.ayatkita.model.Ayah
 import com.ayatkita.model.PrayerTimes
+import com.ayatkita.model.PrayerTimeEntry
 import com.ayatkita.model.Surah
 import com.ayatkita.model.UserLocation
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,7 +17,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
-import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
@@ -32,8 +32,7 @@ data class HomeUiState(
     val errorMessage: String? = null,
     val isPrayerLoading: Boolean = false,
     val prayerLocation: String? = null,
-    val nextPrayerName: String? = null,
-    val nextPrayerTime: String? = null,
+    val prayerTimes: List<PrayerTimeEntry> = emptyList(),
     val prayerError: String? = null
 )
 
@@ -90,24 +89,13 @@ class HomeViewModel(
                 val prayerTimes = prayerRepository.getTodayPrayerTimes(date, location)
                 location to prayerTimes
             }.onSuccess { (location, prayerTimes) ->
-                val nextPrayer = findNextPrayer(prayerTimes)
-                if (nextPrayer == null) {
-                    _uiState.update {
-                        it.copy(
-                            isPrayerLoading = false,
-                            prayerError = "Jadwal salat berikutnya tidak ditemukan."
-                        )
-                    }
-                } else {
-                    _uiState.update {
-                        it.copy(
-                            isPrayerLoading = false,
-                            prayerLocation = location.displayName(),
-                            nextPrayerName = nextPrayer.name,
-                            nextPrayerTime = nextPrayer.time,
-                            prayerError = null
-                        )
-                    }
+                _uiState.update {
+                    it.copy(
+                        isPrayerLoading = false,
+                        prayerLocation = location.displayName(),
+                        prayerTimes = prayerTimes.toEntries(),
+                        prayerError = null
+                    )
                 }
             }.onFailure { error ->
                 _uiState.update {
@@ -204,40 +192,18 @@ class HomeViewModel(
         }
     }
 
-    private fun findNextPrayer(prayerTimes: PrayerTimes): NextPrayer? {
-        val prayers = listOf(
+    private fun PrayerTimes.toEntries(): List<PrayerTimeEntry> {
+        return listOf(
             "Fajr" to "Subuh",
-            "Dhuhr" to "Zuhur",
-            "Asr" to "Asar",
-            "Maghrib" to "Maghrib",
+            "Dhuhr" to "Dzuhur",
+            "Asr" to "Ashar",
+            "Maghrib" to "Magrib",
             "Isha" to "Isya"
-        )
-        val now = System.currentTimeMillis()
-        prayers.forEach { (key, name) ->
-            val rawTime = prayerTimes.timings[key] ?: return@forEach
-            val targetMillis = prayerTimeMillis(rawTime, dayOffset = 0) ?: return@forEach
-            if (targetMillis > now) {
-                return NextPrayer(name, cleanPrayerTime(rawTime))
+        ).mapNotNull { (key, name) ->
+            timings[key]?.let { rawTime ->
+                PrayerTimeEntry(name = name, time = cleanPrayerTime(rawTime))
             }
         }
-
-        val fajr = prayerTimes.timings["Fajr"] ?: return null
-        prayerTimeMillis(fajr, dayOffset = 1) ?: return null
-        return NextPrayer("Subuh besok", cleanPrayerTime(fajr))
-    }
-
-    private fun prayerTimeMillis(rawTime: String, dayOffset: Int): Long? {
-        val match = Regex("\\d{1,2}:\\d{2}").find(rawTime)?.value ?: return null
-        val parts = match.split(":")
-        val hour = parts.getOrNull(0)?.toIntOrNull() ?: return null
-        val minute = parts.getOrNull(1)?.toIntOrNull() ?: return null
-        return Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, hour)
-            set(Calendar.MINUTE, minute)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-            add(Calendar.DAY_OF_YEAR, dayOffset)
-        }.timeInMillis
     }
 
     private fun cleanPrayerTime(rawTime: String): String {
@@ -247,11 +213,6 @@ class HomeViewModel(
     private fun UserLocation.displayName(): String {
         return "$city, $state, $country"
     }
-
-    private data class NextPrayer(
-        val name: String,
-        val time: String
-    )
 
     companion object {
         fun factory(
