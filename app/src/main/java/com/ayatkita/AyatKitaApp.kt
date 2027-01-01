@@ -60,6 +60,9 @@ fun AyatKitaApp(container: AppContainer) {
     }
 
     AyatKitaTheme(darkTheme = isDarkTheme) {
+        LaunchedEffect(container) {
+            container.surahListStore.loadIfNeeded()
+        }
         val navController = rememberNavController()
         val backStackEntry by navController.currentBackStackEntryAsState()
         val currentRoute = backStackEntry?.destination?.route
@@ -98,7 +101,7 @@ fun AyatKitaApp(container: AppContainer) {
 
             composable(route = AppRoutes.Surahs) {
                 val surahListViewModel: SurahListViewModel = viewModel(
-                    factory = SurahListViewModel.factory(container.quranRepository)
+                    factory = SurahListViewModel.factory(container.surahListStore)
                 )
                 SurahListScreen(
                     viewModel = surahListViewModel,
@@ -113,7 +116,8 @@ fun AyatKitaApp(container: AppContainer) {
                     factory = HomeViewModel.factory(
                         repository = container.quranRepository,
                         prayerRepository = container.prayerRepository,
-                        locationProvider = container.locationProvider
+                        locationProvider = container.locationProvider,
+                        prayerNotificationScheduler = container.prayerNotificationScheduler
                     )
                 )
                 HomeScreen(
@@ -131,7 +135,8 @@ fun AyatKitaApp(container: AppContainer) {
                     },
                     onSearchClick = { query ->
                         navController.navigate("${AppRoutes.SearchResults}/${Uri.encode(query)}")
-                    }
+                    },
+                    prayerNotificationScheduler = container.prayerNotificationScheduler
                 )
             }
 

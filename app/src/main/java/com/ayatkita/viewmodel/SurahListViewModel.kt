@@ -2,59 +2,24 @@ package com.ayatkita.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.viewModelScope
-import com.ayatkita.data.repository.QuranRepository
-import com.ayatkita.model.Surah
-import kotlinx.coroutines.flow.MutableStateFlow
+import com.ayatkita.data.repository.SurahListStore
+import com.ayatkita.model.SurahListState
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
-
-data class SurahListUiState(
-    val isLoading: Boolean = true,
-    val surahs: List<Surah> = emptyList(),
-    val errorMessage: String? = null
-)
 
 class SurahListViewModel(
-    private val repository: QuranRepository
+    private val store: SurahListStore
 ) : ViewModel() {
-    private val _uiState = MutableStateFlow(SurahListUiState())
-    val uiState: StateFlow<SurahListUiState> = _uiState.asStateFlow()
+    val uiState: StateFlow<SurahListState> = store.state
 
     init {
-        loadSurahs()
-    }
-
-    private fun loadSurahs() {
-        viewModelScope.launch {
-            runCatching { repository.getSurahs() }
-                .onSuccess { surahs ->
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            surahs = surahs,
-                            errorMessage = null
-                        )
-                    }
-                }
-                .onFailure {
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            errorMessage = "Gagal memuat daftar surah. Periksa koneksi internet Anda."
-                        )
-                    }
-                }
-        }
+        store.loadIfNeeded()
     }
 
     companion object {
-        fun factory(repository: QuranRepository): ViewModelProvider.Factory =
+        fun factory(store: SurahListStore): ViewModelProvider.Factory =
             object : ViewModelProvider.Factory {
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                    return SurahListViewModel(repository) as T
+                    return SurahListViewModel(store) as T
                 }
             }
     }

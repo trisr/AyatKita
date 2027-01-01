@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.ayatkita.data.location.LocationProvider
+import com.ayatkita.data.notification.PrayerNotificationScheduler
 import com.ayatkita.data.repository.PrayerRepository
 import com.ayatkita.data.repository.QuranRepository
 import com.ayatkita.model.Ayah
@@ -21,7 +22,7 @@ import java.util.Date
 import java.util.Locale
 
 data class HomeUiState(
-    val isLoading: Boolean = true,
+    val isLoading: Boolean = false,
     val surahs: List<Surah> = emptyList(),
     val surahSearchQuery: String = "",
     val selectedSurah: Surah? = null,
@@ -39,15 +40,13 @@ data class HomeUiState(
 class HomeViewModel(
     private val repository: QuranRepository,
     private val prayerRepository: PrayerRepository,
-    private val locationProvider: LocationProvider
+    private val locationProvider: LocationProvider,
+    private val prayerNotificationScheduler: PrayerNotificationScheduler
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
-
-    init {
-        loadSurahs()
-    }
+    private var prayerLoadStarted = false
 
     fun loadSurahs() {
         viewModelScope.launch {
@@ -74,7 +73,8 @@ class HomeViewModel(
     }
 
     fun loadPrayerTimes() {
-        if (_uiState.value.isPrayerLoading) return
+        if (prayerLoadStarted || _uiState.value.isPrayerLoading) return
+        prayerLoadStarted = true
         viewModelScope.launch {
             _uiState.update {
                 it.copy(
@@ -97,6 +97,9 @@ class HomeViewModel(
                         prayerError = null
                     )
                 }
+                if (prayerNotificationScheduler.isEnabled()) {
+                    prayerNotificationScheduler.schedule(prayerTimes.toEntries())
+                }
             }.onFailure { error ->
                 _uiState.update {
                     it.copy(
@@ -106,6 +109,11 @@ class HomeViewModel(
                 }
             }
         }
+    }
+
+    fun retryPrayerTimes() {
+        prayerLoadStarted = false
+        loadPrayerTimes()
     }
 
     fun onPrayerLocationDenied() {
@@ -218,11 +226,17 @@ class HomeViewModel(
         fun factory(
             repository: QuranRepository,
             prayerRepository: PrayerRepository,
-            locationProvider: LocationProvider
+            locationProvider: LocationProvider,
+            prayerNotificationScheduler: PrayerNotificationScheduler
         ): ViewModelProvider.Factory =
             object : ViewModelProvider.Factory {
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                    return HomeViewModel(repository, prayerRepository, locationProvider) as T
+                    return HomeViewModel(
+                        repository,
+                        prayerRepository,
+                        locationProvider,
+                        prayerNotificationScheduler
+                    ) as T
                 }
             }
     }
