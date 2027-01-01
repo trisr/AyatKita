@@ -17,6 +17,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -47,6 +50,13 @@ class HomeViewModel(
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
     private var prayerLoadStarted = false
+    private var ayahSearchJob: Job? = null
+
+    private fun cancelAyahSearch() {
+        ayahSearchJob?.cancel()
+        ayahSearchJob = null
+        _uiState.update { it.copy(isAyahSearchLoading = false) }
+    }
 
     fun loadSurahs() {
         viewModelScope.launch {
@@ -126,6 +136,7 @@ class HomeViewModel(
     }
 
     fun onSurahSearchQueryChange(query: String) {
+        cancelAyahSearch()
         _uiState.update {
             it.copy(
                 surahSearchQuery = query,
@@ -138,6 +149,7 @@ class HomeViewModel(
     }
 
     fun selectSurah(surah: Surah) {
+        cancelAyahSearch()
         _uiState.update {
             it.copy(
                 surahSearchQuery = surah.nameEnglish,
@@ -150,6 +162,7 @@ class HomeViewModel(
     }
 
     fun onAyahSearchQueryChange(query: String) {
+        cancelAyahSearch()
         _uiState.update { it.copy(ayahSearchQuery = query, ayahSearchError = null) }
     }
 
@@ -161,7 +174,8 @@ class HomeViewModel(
             return
         }
 
-        viewModelScope.launch {
+        ayahSearchJob?.cancel()
+        ayahSearchJob = viewModelScope.launch {
             _uiState.update {
                 it.copy(
                     isAyahSearchLoading = true,
@@ -170,7 +184,9 @@ class HomeViewModel(
                 )
             }
 
-            runCatching { repository.getSurahDetail(selectedSurah.number) }
+            val result = runCatching { repository.getSurahDetail(selectedSurah.number) }
+            currentCoroutineContext().ensureActive()
+            result
                 .onSuccess { detail ->
                     val ayahs = detail.ayahs.filter { ayah ->
                         ayah.ayahNumber.toString() == query ||

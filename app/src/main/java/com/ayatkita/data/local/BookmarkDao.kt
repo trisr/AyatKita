@@ -11,6 +11,9 @@ interface BookmarkDao {
     @Query("SELECT * FROM bookmarked_ayahs ORDER BY createdAt DESC")
     fun observeBookmarks(): Flow<List<BookmarkAyahEntity>>
 
+    @Query("SELECT * FROM bookmarked_ayahs WHERE surahNumber = :surahNumber ORDER BY createdAt DESC")
+    fun observeBookmarksForSurah(surahNumber: Int): Flow<List<BookmarkAyahEntity>>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(entity: BookmarkAyahEntity)
 

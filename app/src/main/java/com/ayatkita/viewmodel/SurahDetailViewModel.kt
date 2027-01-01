@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.ayatkita.data.repository.QuranRepository
 import com.ayatkita.data.repository.SurahAudioPlayer
+import com.ayatkita.data.repository.SurahListStore
 import com.ayatkita.model.Ayah
 import com.ayatkita.model.BookmarkAyah
 import com.ayatkita.model.ReciterAudio
@@ -32,7 +33,8 @@ data class SurahDetailUiState(
 class SurahDetailViewModel(
     private val surahNumber: Int,
     private val repository: QuranRepository,
-    private val audioPlayer: SurahAudioPlayer
+    private val audioPlayer: SurahAudioPlayer,
+    private val surahListStore: SurahListStore
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SurahDetailUiState())
@@ -45,10 +47,10 @@ class SurahDetailViewModel(
         loadAdjacentSurahs()
     }
 
-    fun loadSurahDetail() {
+    fun loadSurahDetail(forceRefresh: Boolean = false) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
-            runCatching { repository.getSurahDetail(surahNumber) }
+            runCatching { repository.getSurahDetail(surahNumber, forceRefresh) }
                 .onSuccess { detail ->
                     _uiState.update {
                         it.copy(
@@ -75,7 +77,9 @@ class SurahDetailViewModel(
 
     private fun loadAdjacentSurahs() {
         viewModelScope.launch {
-            runCatching { repository.getSurahs() }
+            runCatching {
+                surahListStore.state.value.surahs.ifEmpty { repository.getSurahs() }
+            }
                 .onSuccess { surahs ->
                     _uiState.update {
                         it.copy(
@@ -93,7 +97,7 @@ class SurahDetailViewModel(
 
     private fun observeBookmarks() {
         viewModelScope.launch {
-            repository.observeBookmarks().collect { bookmarks ->
+            repository.observeBookmarks(surahNumber).collect { bookmarks ->
                 val keys = bookmarks.map { bookmarkKey(it.surahNumber, it.ayahNumber) }.toSet()
                 _uiState.update { it.copy(bookmarkedAyahKeys = keys) }
             }
@@ -162,11 +166,12 @@ class SurahDetailViewModel(
         fun factory(
             surahNumber: Int,
             repository: QuranRepository,
-            audioPlayer: SurahAudioPlayer
+            audioPlayer: SurahAudioPlayer,
+            surahListStore: SurahListStore
         ): ViewModelProvider.Factory =
             object : ViewModelProvider.Factory {
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                    return SurahDetailViewModel(surahNumber, repository, audioPlayer) as T
+                    return SurahDetailViewModel(surahNumber, repository, audioPlayer, surahListStore) as T
                 }
             }
     }

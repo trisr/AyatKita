@@ -187,7 +187,8 @@ fun AyatKitaApp(container: AppContainer) {
                     factory = SurahDetailViewModel.factory(
                         surahNumber = surahNumber,
                         repository = container.quranRepository,
-                        audioPlayer = container.audioPlayer
+                        audioPlayer = container.audioPlayer,
+                        surahListStore = container.surahListStore
                     )
                 )
                 SurahDetailScreen(
