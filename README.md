@@ -2,6 +2,18 @@
 
 AyatKita is an Indonesian Android Quran app built with Kotlin and Jetpack Compose. It provides Quran reading, Indonesian translations, surah audio, local bookmarks, prayer schedules, and semantic surah search.
 
+## Design
+
+AyatKita uses a warm ivory and emerald Material 3 theme, with a matching dark mode. The Home dashboard highlights the next prayer, today's schedule, search, and a shortcut to the Surah list. The reading view uses larger Arabic text and consistent bookmark controls.
+
+### Home design previews
+
+These concept previews use representative prayer data.
+
+| Light | Dark |
+| --- | --- |
+| ![Light Home concept](design-preview/home-light.png) | ![Dark Home concept](design-preview/home-dark.png) |
+
 ## Features
 
 - Home screen with today's prayer schedule for Subuh, Dzuhur, Ashar, Magrib, and Isya.
@@ -9,16 +21,17 @@ AyatKita is an Indonesian Android Quran app built with Kotlin and Jetpack Compos
 - Prayer notifications 10 minutes before, 5 minutes before, and at the exact prayer time.
 - Exact prayer alarms that continue working when the app is in the background or its process is killed.
 - Automatic prayer notification rescheduling after reboot, timezone changes, and at midnight.
-- Global prayer notification toggle in the `Jadwal Sholat` card.
+- Global prayer notification toggle in the `Jadwal salat` card.
 - Search field with a dedicated `Hasil pencarian` screen.
 - Semantic surah search using the eQuran Vector API.
-- Bottom navigation for `Surah`, `Home`, and `Progres`.
+- Bottom navigation for `Home`, `Surah`, and `Progres`.
+- Home highlights the next prayer and provides a shortcut to all surahs.
 - Dedicated Surah screen showing all 114 surahs.
 - Surah detail screen with Arabic text and Indonesian translation.
 - Previous and next surah navigation.
 - Surah audio playback with qari selection, play, pause, and stop controls.
 - Local ayat bookmarks grouped by surah using Room.
-- Light and dark mode toggle with saved preference.
+- Light and dark mode toggle with saved preference and matching reading styles.
 - Indonesian user interface.
 
 ## Tech Stack
@@ -90,6 +103,8 @@ The minimum supported Android version is API 24.
 ./gradlew assembleDebug
 ```
 
+Run local unit tests with `./gradlew testDebugUnitTest`.
+
 The generated APK is located at:
 
 ```text
@@ -101,6 +116,6 @@ app/build/outputs/apk/debug/app-debug.apk
 - Location permission is required for prayer times.
 - Prayer times load once in the background during app startup and are reused by the Home and Surah screens.
 - The Surah screen shows a loading state while the shared surah list request is still running.
-- Enable prayer notifications from the switch in the `Jadwal Sholat` card and approve the required Android permissions.
+- Enable prayer notifications from the switch in the `Jadwal salat` card and approve the required Android permissions.
 - Audio uses the surah audio URLs returned by eQuran.id.
 - Bookmarks are stored locally and do not require an account.

@@ -5,51 +5,36 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.MenuBook
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Text
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun MainBottomNavigation(
-    currentRoute: String?,
-    onNavigate: (String) -> Unit
-) {
+fun MainBottomNavigation(currentRoute: String?, onNavigate: (String) -> Unit) {
     val items = listOf(
-        BottomNavigationItem(
-            route = "surahs",
-            label = "Surah",
-            icon = Icons.Filled.MenuBook
-        ),
-        BottomNavigationItem(
-            route = "home",
-            label = "Home",
-            icon = Icons.Filled.Home
-        ),
-        BottomNavigationItem(
-            route = "progress",
-            label = "Progres",
-            icon = Icons.Filled.BarChart
-        )
+        BottomNavigationItem("home", "Home", Icons.Filled.Home),
+        BottomNavigationItem("surahs", "Surah", Icons.Filled.MenuBook),
+        BottomNavigationItem("progress", "Progres", Icons.Filled.BarChart)
     )
-
-    NavigationBar {
+    NavigationBar(
+        containerColor = MaterialTheme.colorScheme.surface,
+        tonalElevation = 0.dp
+    ) {
         items.forEach { item ->
             NavigationBarItem(
                 selected = currentRoute == item.route,
                 onClick = { onNavigate(item.route) },
-                icon = {
-                    Icon(
-                        imageVector = item.icon,
-                        contentDescription = item.label,
-                        modifier = Modifier.size(30.dp)
-                    )
-                },
+                icon = { Icon(item.icon, null, Modifier.size(24.dp)) },
                 label = { Text(item.label) },
-                alwaysShowLabel = true
+                alwaysShowLabel = true,
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             )
         }
     }

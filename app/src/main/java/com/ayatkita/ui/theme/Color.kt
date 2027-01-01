@@ -2,8 +2,10 @@ package com.ayatkita.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val DeepTeal = Color(0xFF00695C)
-val SoftTeal = Color(0xFF4DB6AC)
-val WarmSand = Color(0xFFFFF8E1)
-val NightSlate = Color(0xFF121B22)
-val TextDark = Color(0xFF15212B)
+val Ivory = Color(0xFFF8F6EF)
+val Emerald = Color(0xFF075E4B)
+val Sage = Color(0xFFDCEBE3)
+val Gold = Color(0xFFC4A46A)
+val Ink = Color(0xFF182B25)
+val MutedInk = Color(0xFF53675E)
+val Night = Color(0xFF12221D)

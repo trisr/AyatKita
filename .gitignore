@@ -13,3 +13,7 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Local Android build outputs and emulator captures
+/app/build/
+/design-preview/implemented-*.png

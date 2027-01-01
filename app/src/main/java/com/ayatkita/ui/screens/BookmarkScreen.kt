@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -33,14 +33,14 @@ fun BookmarkScreen(
 
     Scaffold(
         topBar = {
-            CenterAlignedTopAppBar(
+            TopAppBar(
                 title = { Text("Progres") }
             )
         }
     ) { paddingValues ->
         when {
-            uiState.isLoading -> LoadingView(message = "Memuat markah...")
-            uiState.bookmarks.isEmpty() -> EmptyView(message = "Belum ada ayat yang ditandai")
+            uiState.isLoading -> LoadingView(message = "Memuat markah...", modifier = Modifier.padding(paddingValues))
+            uiState.bookmarks.isEmpty() -> EmptyView(message = "Belum ada ayat yang ditandai", modifier = Modifier.padding(paddingValues))
             else -> {
                 LazyColumn(
                     modifier = Modifier

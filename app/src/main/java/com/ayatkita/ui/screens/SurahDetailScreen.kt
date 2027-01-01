@@ -1,5 +1,7 @@
 package com.ayatkita.ui.screens
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -17,7 +19,7 @@ import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.StopCircle
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.Button
-import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
@@ -28,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -57,7 +60,7 @@ fun SurahDetailScreen(
 
     Scaffold(
         topBar = {
-            CenterAlignedTopAppBar(
+            TopAppBar(
                 title = { Text(uiState.surah?.nameEnglish ?: "Surat") },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
@@ -79,8 +82,8 @@ fun SurahDetailScreen(
         }
     ) { paddingValues ->
         when {
-            uiState.isLoading -> LoadingView(message = "Memuat ayat...")
-            uiState.errorMessage != null -> ErrorView(message = uiState.errorMessage!!)
+            uiState.isLoading -> LoadingView(message = "Memuat ayat...", modifier = Modifier.padding(paddingValues))
+            uiState.errorMessage != null -> ErrorView(message = uiState.errorMessage!!, modifier = Modifier.padding(paddingValues))
             else -> {
                 LazyColumn(
                     modifier = Modifier
@@ -89,6 +92,31 @@ fun SurahDetailScreen(
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    uiState.surah?.let { surah ->
+                        item(key = "surah-heading") {
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(24.dp),
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                            ) {
+                                Column(
+                                    Modifier.fillMaxWidth().padding(24.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Text(surah.nameArabic, style = MaterialTheme.typography.headlineLarge,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer)
+                                    Text("${surah.number}. ${surah.nameEnglish}",
+                                        style = MaterialTheme.typography.titleLarge,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer)
+                                    Text("${surah.numberOfAyahs} ayat · ${surah.revelationType}",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer)
+                                }
+                            }
+                        }
+                    }
                     items(uiState.ayahs, key = { "${it.surahNumber}:${it.ayahNumber}" }) { ayah ->
                         AyahItemCard(
                             ayah = ayah,

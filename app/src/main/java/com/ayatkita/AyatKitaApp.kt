@@ -1,5 +1,11 @@
 package com.ayatkita
 
+import android.app.Activity
+import androidx.compose.runtime.SideEffect
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import android.net.Uri
 import android.content.Context
 import androidx.compose.runtime.Composable
@@ -58,6 +64,20 @@ fun AyatKitaApp(container: AppContainer) {
     }
 
     AyatKitaTheme(darkTheme = isDarkTheme) {
+        val view = LocalView.current
+        val background = MaterialTheme.colorScheme.background
+        val surface = MaterialTheme.colorScheme.surface
+        SideEffect {
+            val window = (view.context as? Activity)?.window
+            if (window != null) {
+                window.statusBarColor = background.toArgb()
+                window.navigationBarColor = surface.toArgb()
+                WindowCompat.getInsetsController(window, view).apply {
+                    isAppearanceLightStatusBars = !isDarkTheme
+                    isAppearanceLightNavigationBars = !isDarkTheme
+                }
+            }
+        }
         LaunchedEffect(container) {
             container.surahListStore.loadIfNeeded()
         }
@@ -127,6 +147,9 @@ fun AyatKitaApp(container: AppContainer) {
                         preferences.edit()
                             .putBoolean("dark_theme", newValue)
                             .apply()
+                    },
+                    onSurahsClick = {
+                        navController.navigate(AppRoutes.Surahs) { launchSingleTop = true }
                     },
                     onSearchClick = { query ->
                         navController.navigate("${AppRoutes.SearchResults}/${Uri.encode(query)}")

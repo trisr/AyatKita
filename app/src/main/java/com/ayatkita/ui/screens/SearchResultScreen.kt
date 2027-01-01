@@ -8,7 +8,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -19,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ayatkita.ui.components.EmptyView
 import com.ayatkita.ui.components.ErrorView
 import com.ayatkita.ui.components.LoadingView
 import com.ayatkita.ui.components.SurahListItem
@@ -36,7 +37,7 @@ fun SearchResultScreen(
 
     Scaffold(
         topBar = {
-            CenterAlignedTopAppBar(
+            TopAppBar(
                 title = { Text("Hasil pencarian") },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
@@ -47,10 +48,11 @@ fun SearchResultScreen(
         }
     ) { paddingValues ->
         when {
-            uiState.isLoading -> LoadingView(message = "Mencari surah...")
+            uiState.isLoading -> LoadingView(message = "Mencari surah...", modifier = Modifier.padding(paddingValues))
             uiState.errorMessage != null && uiState.results.isEmpty() -> ErrorView(
-                message = uiState.errorMessage!!
+                message = uiState.errorMessage!!, modifier = Modifier.padding(paddingValues)
             )
+            uiState.results.isEmpty() -> EmptyView("Tidak ada surat yang cocok untuk “$query”.", Modifier.padding(paddingValues))
             else -> {
                 LazyColumn(
                     modifier = Modifier
@@ -60,7 +62,7 @@ fun SearchResultScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     item {
-                        Text("Hasil untuk: $query")
+                        Text("Hasil untuk “$query”", style = androidx.compose.material3.MaterialTheme.typography.titleMedium)
                     }
                     items(uiState.results, key = { it.number }) { surah ->
                         SurahListItem(

@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -30,12 +30,12 @@ fun SurahListScreen(
 
     Scaffold(
         topBar = {
-            CenterAlignedTopAppBar(title = { Text("Surah") })
+            TopAppBar(title = { Text("Surah") })
         }
     ) { paddingValues ->
         when {
-            uiState.isLoading -> LoadingView(message = "Memuat daftar surah...")
-            uiState.errorMessage != null -> ErrorView(message = uiState.errorMessage!!)
+            uiState.isLoading -> LoadingView(message = "Memuat daftar surah...", modifier = Modifier.padding(paddingValues))
+            uiState.errorMessage != null -> ErrorView(message = uiState.errorMessage!!, modifier = Modifier.padding(paddingValues))
             else -> {
                 LazyColumn(
                     modifier = Modifier
