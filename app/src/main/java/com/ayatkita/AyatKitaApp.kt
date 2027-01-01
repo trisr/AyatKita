@@ -21,7 +21,6 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.ayatkita.ui.screens.BookmarkScreen
-import com.ayatkita.ui.screens.DummyScreen
 import com.ayatkita.ui.screens.HomeScreen
 import com.ayatkita.ui.screens.SplashScreen
 import com.ayatkita.ui.screens.SurahDetailScreen
@@ -42,7 +41,6 @@ private object AppRoutes {
     const val Home = "home"
     const val Progress = "progress"
     const val SearchResults = "search-results"
-    const val Bookmarks = "bookmarks"
     const val SurahDetail = "surah-detail"
 }
 
@@ -130,9 +128,6 @@ fun AyatKitaApp(container: AppContainer) {
                             .putBoolean("dark_theme", newValue)
                             .apply()
                     },
-                    onBookmarksClick = {
-                        navController.navigate(AppRoutes.Bookmarks)
-                    },
                     onSearchClick = { query ->
                         navController.navigate("${AppRoutes.SearchResults}/${Uri.encode(query)}")
                     },
@@ -162,19 +157,11 @@ fun AyatKitaApp(container: AppContainer) {
             }
 
             composable(route = AppRoutes.Progress) {
-                DummyScreen(
-                    title = "Progres",
-                    message = "Halaman progres sedang disiapkan."
-                )
-            }
-
-            composable(route = AppRoutes.Bookmarks) {
                 val bookmarkViewModel: BookmarkViewModel = viewModel(
                     factory = BookmarkViewModel.factory(container.quranRepository)
                 )
                 BookmarkScreen(
-                    viewModel = bookmarkViewModel,
-                    onBackClick = { navController.navigateUp() }
+                    viewModel = bookmarkViewModel
                 )
             }
 

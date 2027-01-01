@@ -21,7 +21,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.LightMode
@@ -64,7 +63,6 @@ fun HomeScreen(
     viewModel: HomeViewModel,
     isDarkTheme: Boolean,
     onThemeToggle: () -> Unit,
-    onBookmarksClick: () -> Unit,
     onSearchClick: (String) -> Unit,
     prayerNotificationScheduler: PrayerNotificationScheduler
 ) {
@@ -144,9 +142,6 @@ fun HomeScreen(
                                 "Aktifkan mode gelap"
                             }
                         )
-                    }
-                    IconButton(onClick = onBookmarksClick) {
-                        Icon(Icons.Filled.Bookmarks, contentDescription = "Markah")
                     }
                 }
             )
